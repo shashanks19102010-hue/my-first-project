@@ -1,145 +1,235 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Ultra AI Studio</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HYPER-REALISM ENGINE v1.0</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&display=swap');
+        
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Syncopate', sans-serif; }
+        canvas { display: block; filter: contrast(1.1) brightness(1.1); }
 
-<style>
-body{
-  margin:0;
-  font-family: Arial, Helvetica, sans-serif;
-  background:#0b0b0b;
-  color:white;
-  text-align:center;
-}
+        /* Cinematic HUD */
+        #game-ui {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; display: flex; flex-direction: column;
+            justify-content: space-between; padding: 40px; box-sizing: border-box;
+        }
 
-header{
-  padding:20px;
-  background:linear-gradient(90deg,#6a00ff,#00d4ff);
-}
+        .header { display: flex; justify-content: space-between; color: #00f2ff; opacity: 0.8; }
+        
+        .speed-cluster {
+            align-self: flex-end; text-align: right; color: #fff;
+            border-right: 5px solid #ff0055; padding-right: 20px;
+        }
 
-h1{
-  margin:0;
-  font-size:28px;
-}
+        .kmh { font-size: 80px; font-weight: 700; margin: 0; line-height: 0.8; }
+        .label { font-size: 12px; letter-spacing: 5px; color: #ff0055; }
 
-.container{
-  padding:20px;
-}
+        /* Post-Processing Overlays */
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 150%);
+            pointer-events: none;
+        }
 
-textarea{
-  width:90%;
-  max-width:600px;
-  height:120px;
-  padding:12px;
-  border-radius:10px;
-  border:none;
-  font-size:16px;
-  outline:none;
-}
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 4px, 3px 100%; pointer-events: none;
+        }
 
-button{
-  margin-top:15px;
-  padding:12px 25px;
-  font-size:16px;
-  border:none;
-  border-radius:25px;
-  cursor:pointer;
-  background:#00d4ff;
-  color:black;
-  font-weight:bold;
-}
-
-button:hover{
-  background:#6a00ff;
-  color:white;
-}
-
-.result{
-  margin-top:25px;
-}
-
-img{
-  width:300px;
-  border-radius:15px;
-  box-shadow:0 0 20px rgba(0,212,255,0.6);
-}
-
-.features{
-  margin-top:40px;
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
-  gap:15px;
-}
-
-.card{
-  background:#111;
-  padding:20px;
-  border-radius:15px;
-  box-shadow:0 0 10px rgba(255,255,255,0.1);
-}
-
-footer{
-  margin-top:40px;
-  padding:15px;
-  font-size:14px;
-  color:#aaa;
-}
-</style>
+        /* Mobile Controls */
+        .touch-zone {
+            position: absolute; bottom: 40px; left: 40px; display: flex; gap: 20px; pointer-events: auto;
+        }
+        .t-btn {
+            width: 80px; height: 80px; border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            color: #fff; backdrop-filter: blur(10px); transition: 0.2s;
+        }
+        .t-btn:active { transform: scale(0.9); border-color: #00f2ff; box-shadow: 0 0 20px #00f2ff; }
+    </style>
 </head>
-
 <body>
 
-<header>
-  <h1>Ultra AI Studio</h1>
-  <p>Text → Image • 3D • Video (AI Ready)</p>
-</header>
+    <div class="vignette"></div>
+    <div class="scanlines"></div>
 
-<div class="container">
+    <div id="game-ui">
+        <div class="header">
+            <div>SYSTEM: ONLINE<br>STABILITY: 98.4%</div>
+            <div style="text-align: right;">ULTRA-GRAPHICS MODE<br>60 FPS</div>
+        </div>
 
-  <h2>Text to Image AI</h2>
-  <textarea id="prompt" placeholder="Describe your image (eg: ultra realistic 3D cartoon boy)..."></textarea>
-  <br>
-  <button onclick="generateImage()">Generate</button>
+        <div class="speed-cluster">
+            <p class="label">VELOCITY</p>
+            <h1 class="kmh" id="speed-num">0</h1>
+            <div id="nitro-bar" style="width: 100%; height: 4px; background: #333; margin-top: 10px;">
+                <div id="nitro-fill" style="width: 80%; height: 100%; background: #00f2ff; box-shadow: 0 0 10px #00f2ff;"></div>
+            </div>
+        </div>
+    </div>
 
-  <div class="result" id="result"></div>
+    <div class="touch-zone">
+        <div class="t-btn" id="l-btn">←</div>
+        <div class="t-btn" id="r-btn">→</div>
+        <div class="t-btn" id="n-btn" style="background: rgba(255,0,85,0.2);">NITRO</div>
+    </div>
 
-  <div class="features">
-    <div class="card">🎨 Ultra-Realistic Image AI</div>
-    <div class="card">🧊 Text to 3D Model (Coming Soon)</div>
-    <div class="card">🎥 Text to Video AI (Coming Soon)</div>
-    <div class="card">🤖 Cartoon + Realistic Styles</div>
-  </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 
-</div>
+    <script>
+        /**
+         * ENGINE CONFIGURATION
+         */
+        const CONFIG = {
+            bloomColor: 0x00f2ff,
+            carColor: 0x111111,
+            exposure: 1.5,
+            citySize: 1000
+        };
 
-<footer>
-  © 2026 Ultra AI Studio • Demo Version
-</footer>
+        let scene, camera, renderer, car, road, cityGroup;
+        let speed = 0, drift = 0, isNitro = false;
 
-<script>
-function generateImage(){
-  const prompt = document.getElementById("prompt").value;
-  const result = document.getElementById("result");
+        function init() {
+            // 1. Scene Setup with Realistic Fog
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.02);
 
-  if(prompt.trim()===""){
-    alert("Please enter text");
-    return;
-  }
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.set(0, 3, 10);
 
-  result.innerHTML = "<p>Generating AI image...</p>";
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            document.body.appendChild(renderer.domElement);
 
-  // Demo image (placeholder)
-  setTimeout(()=>{
-    result.innerHTML = `
-      <img src="https://picsum.photos/400/400?random=${Math.random()}">
-      <p style="color:#aaa;margin-top:10px;">
-        Demo AI Image (API can be connected later)
-      </p>
-    `;
-  },1500);
-}
-</script>
+            // 2. Lighting Architecture
+            const mainLight = new THREE.RectAreaLight(0x00f2ff, 5, 10, 10);
+            mainLight.position.set(5, 5, 0);
+            scene.add(mainLight);
 
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x000000, 0.5);
+            scene.add(hemiLight);
+
+            // 3. World Building (City)
+            cityGroup = new THREE.Group();
+            createProceduralCity();
+            scene.add(cityGroup);
+
+            // 4. Infinite Reflective Floor
+            const floorGeo = new THREE.PlaneGeometry(2000, 2000);
+            const floorMat = new THREE.MeshStandardMaterial({ 
+                color: 0x050505, 
+                metalness: 0.8, 
+                roughness: 0.2 
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+
+            // 5. High-Detail Car Model
+            createAdvancedCar();
+
+            // 6. Interaction Logic
+            setupInput();
+            
+            animate();
+        }
+
+        function createProceduralCity() {
+            const buildGeo = new THREE.BoxGeometry(1, 1, 1);
+            for(let i=0; i<200; i++) {
+                const h = Math.random() * 20 + 5;
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: 0x111111, 
+                    emissive: 0x00f2ff, 
+                    emissiveIntensity: Math.random() * 0.5 
+                });
+                const building = new THREE.Mesh(buildGeo, material);
+                building.scale.set(5, h, 5);
+                building.position.set(
+                    (Math.random() - 0.5) * 300,
+                    h/2,
+                    (Math.random() - 0.5) * 1000
+                );
+                cityGroup.add(building);
+            }
+        }
+
+        function createAdvancedCar() {
+            car = new THREE.Group();
+            
+            // Chassis
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(2.5, 0.4, 5),
+                new THREE.MeshStandardMaterial({ color: 0x000000, metalness: 1, roughness: 0.1 })
+            );
+            body.position.y = 0.6;
+            car.add(body);
+
+            // Underglow
+            const light = new THREE.PointLight(0xff0055, 10, 10);
+            light.position.y = 0.2;
+            car.add(light);
+
+            scene.add(car);
+        }
+
+        function setupInput() {
+            window.addEventListener('keydown', (e) => {
+                if(e.code === 'Space') activateNitro(true);
+                if(e.key === 'a') drift = 0.1;
+                if(e.key === 'd') drift = -0.1;
+            });
+            window.addEventListener('keyup', () => { drift = 0; activateNitro(false); });
+            
+            // Touch Buttons
+            document.getElementById('n-btn').ontouchstart = () => activateNitro(true);
+            document.getElementById('n-btn').ontouchend = () => activateNitro(false);
+        }
+
+        function activateNitro(val) {
+            isNitro = val;
+            gsap.to(camera, { fov: val ? 85 : 65, duration: 0.8, onUpdate: () => camera.updateProjectionMatrix() });
+            gsap.to(camera.position, { z: val ? 12 : 10, duration: 1 });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Extreme Speed Calculation
+            let targetSpeed = isNitro ? 1.5 : 0.6;
+            speed = THREE.MathUtils.lerp(speed, targetSpeed, 0.05);
+            
+            // City & Road Movement
+            cityGroup.position.z += speed * 40;
+            if(cityGroup.position.z > 500) cityGroup.position.z = 0;
+
+            // Car Tilt Physics
+            car.rotation.y = THREE.MathUtils.lerp(car.rotation.y, drift * 2, 0.1);
+            car.position.x = THREE.MathUtils.lerp(car.position.x, car.position.x + (drift * 20), 0.05);
+
+            // HUD
+            document.getElementById('speed-num').innerText = Math.floor(speed * 320);
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init();
+    </script>
 </body>
-      </html>
+</html>
